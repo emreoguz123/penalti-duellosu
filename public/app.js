@@ -83,6 +83,7 @@ const sfx = (() => {
     whistle: () => { tone(2700, 0.28, 'square', 0.035); setTimeout(() => tone(2700, 0.45, 'square', 0.035), 320); },
     cheer: () => { noise(2.4, 1100, 0.4, 0.4); noise(2.0, 2400, 0.15, 0.6); },
     ooh: () => { noise(1.4, 450, 0.3, 1.2); },
+    post: () => { tone(880, 0.6, 'triangle', 0.3); tone(1320, 0.45, 'sine', 0.15); noise(1.0, 500, 0.2, 1); },
     save: () => { tone(260, 0.12, 'triangle', 0.35, 120); noise(1.3, 650, 0.25, 0.9); },
     toggle() { on = !on; store.set('snd', on ? '1' : '0'); return on; },
     get on() { return on; },
@@ -299,7 +300,8 @@ function resetScene() {
   setShooter(SHOOTER_HOME.x, SHOOTER_HOME.y);
   netEl.removeAttribute('transform');
   setMarks([]);
-  cellEls.forEach((c) => c.setAttribute('class', 'cell'));
+  cellEls.forEach((c) => c.setAttribute('class', 'cell hide'));
+  $('#aimLayer').style.display = 'none';
 }
 
 // ================= durum işleme =================
@@ -314,6 +316,8 @@ function onState(st) {
     if (st.kickNo !== lastKickNo) {
       lastKickNo = st.kickNo;
       localPicks = [...st.myPicks];
+      localAim = st.myAim ? { ...st.myAim } : null;
+      dragging = null;
       cancelAnim();
       hideOver();
       resetScene();
@@ -375,6 +379,10 @@ function iAmReady() {
   return S.myRole === 'shooter' ? S.ready.shooter : S.myRole === 'keeper' ? S.ready.keeper : false;
 }
 
+const PAIRS = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5]];
+const adjacent = (a, b) => PAIRS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const GOAL_BOTTOM = GY + CH * 2;   // 180
+
 function renderSelect() {
   if (animating) return;
   const role = S.myRole;
@@ -392,35 +400,158 @@ function renderSelect() {
   $('#chipK').classList.toggle('ok', S.ready.keeper);
   $('.timer').classList.remove('off');
 
-  const active = role !== 'watch' && !ready;
-  cellEls.forEach((c, i) => {
-    const picked = localPicks.includes(i);
-    c.setAttribute('class', 'cell' + (active ? ' active' : '') + (picked ? (role === 'shooter' ? ' pick-s' : ' pick-k') : ''));
-  });
-  setMarks(localPicks.map((cell) => ({ cell, icon: role === 'shooter' ? '🎯' : '🧤' })));
+  // Izgara sadece kaleciye görünür
+  if (role === 'keeper') {
+    cellEls.forEach((c, i) => {
+      const picked = localPicks.includes(i);
+      const cls = picked ? (localPicks.length === 2 ? ' pick-k' : ' pick-k1') : '';
+      c.setAttribute('class', 'cell' + (ready ? '' : ' active') + cls);
+    });
+    setMarks(localPicks.map((cell) => ({ cell, icon: '🧤' })));
+  } else {
+    cellEls.forEach((c) => c.setAttribute('class', 'cell hide'));
+    setMarks([]);
+  }
+
+  // Şutörün nişanı
+  if (role === 'shooter') {
+    if (!dragging) {
+      if (localAim) drawAim(localAim.x, localAim.y, null, 0);
+      else hideAim();
+    }
+    $('#aimHelp').style.display = localAim || ready || dragging ? 'none' : '';
+  } else {
+    hideAim();
+    $('#aimHelp').style.display = 'none';
+  }
 
   const btn = $('#readyBtn');
   btn.classList.toggle('hidden', role === 'watch');
-  btn.disabled = ready || localPicks.length !== 3;
-  btn.textContent = ready ? 'BEKLENİYOR…' : `HAZIR (${localPicks.length}/3)`;
+  if (role === 'shooter') {
+    btn.disabled = ready || !localAim;
+    btn.textContent = ready ? 'BEKLENİYOR…' : localAim ? 'ŞUTU ÇEK!' : 'ÖNCE NİŞAN AL';
+  } else {
+    btn.disabled = ready || localPicks.length !== 2;
+    btn.textContent = ready ? 'BEKLENİYOR…' : `HAZIR (${localPicks.length}/2)`;
+  }
   $('#hint').textContent = role === 'watch'
     ? 'Takım arkadaşın / rakibin seçim yapıyor…'
     : ready ? 'Rakip bekleniyor…'
-    : role === 'shooter' ? 'Şut atmak istediğin 3 bölgeye dokun' : 'Kapatmak istediğin 3 bölgeye dokun';
+    : role === 'shooter' ? 'Parmağını aşağı çek, ok kaleyi göstersin, bırak. İstediğin kadar yeniden nişan alabilirsin.'
+    : 'Bitişik 2 bölge seç: yan yana ya da alt alta';
 }
 
+// ----- kaleci: bitişik 2 bölge -----
 function tapCell(i) {
-  if (!S || S.phase !== 'select' || animating || S.myRole === 'watch' || iAmReady()) return;
-  const idx = localPicks.indexOf(i);
-  if (idx >= 0) localPicks.splice(idx, 1);
-  else { localPicks.push(i); if (localPicks.length > 3) localPicks.shift(); }
+  if (!S || S.phase !== 'select' || animating || S.myRole !== 'keeper' || iAmReady()) return;
+  if (localPicks.includes(i)) localPicks = localPicks.filter((c) => c !== i);
+  else if (localPicks.length === 0) localPicks = [i];
+  else if (localPicks.length === 1) localPicks = adjacent(localPicks[0], i) ? [localPicks[0], i] : [i];
+  else {
+    const keep = localPicks.find((c) => adjacent(c, i));
+    localPicks = keep != null ? [keep, i] : [i];
+  }
   sfx.tick();
   send({ type: 'pick', cells: localPicks });
   renderSelect();
 }
+
+// ----- şutör: sapan gibi çekip bırak -----
+const sceneEl = $('#scene');
+const aimEls = {
+  layer: $('#aimLayer'), trail: $('#aimTrail'), arrow: $('#aimArrow'),
+  cross: $('#aimCross'), band: $('#aimBand'), finger: $('#aimFinger'),
+};
+let localAim = null, dragging = null;
+const BALL_TOP = { x: SPOT.x, y: SPOT.y - 6 };
+
+function svgPoint(e) {
+  const pt = sceneEl.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(sceneEl.getScreenCTM().inverse());
+}
+// parmağın çekildiği yönün tersi → kaledeki hedef nokta
+function pullToAim(start, cur) {
+  const px = cur.x - start.x, py = cur.y - start.y;
+  return {
+    x: Math.max(8, Math.min(392, SPOT.x - px * 2.6)),
+    y: Math.max(6, Math.min(GOAL_BOTTOM - 3, GOAL_BOTTOM - (py - 12) * 1.75)),
+    len: Math.hypot(px, py),
+  };
+}
+function hideAim() { aimEls.layer.style.display = 'none'; }
+function drawAim(ax, ay, finger, tension) {
+  const A = aimEls;
+  A.layer.style.display = '';
+  const B = BALL_TOP;
+  const dx = ax - B.x, dy = ay - B.y, L = Math.hypot(dx, dy) || 1;
+  const u = { x: dx / L, y: dy / L }, n = { x: -u.y, y: u.x };
+  const end = { x: ax - u.x * 15, y: ay - u.y * 15 };
+  const H = { x: end.x - u.x * 16, y: end.y - u.y * 16 };
+  const P = (p, k) => `${(p.x + n.x * k).toFixed(1)},${(p.y + n.y * k).toFixed(1)}`;
+  A.arrow.setAttribute('d', `M${P(B, 7)} L${P(H, 2.5)} L${P(H, 9)} L${end.x.toFixed(1)},${end.y.toFixed(1)} L${P(H, -9)} L${P(H, -2.5)} L${P(B, -7)}Z`);
+  const t = Math.min(1, tension);
+  A.arrow.setAttribute('fill', `rgb(250,${Math.round(204 - 90 * t)},21)`);
+  A.arrow.style.opacity = finger ? 0.95 : 0.75;
+  const mx = (B.x + ax) / 2, my = (B.y + ay) / 2 - L * 0.3;
+  A.trail.setAttribute('d', `M${B.x},${B.y} Q${mx.toFixed(1)},${my.toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}`);
+  A.cross.setAttribute('transform', `translate(${ax.toFixed(1)},${ay.toFixed(1)})`);
+  const showF = !!finger;
+  A.band.style.display = showF ? '' : 'none';
+  A.finger.style.display = showF ? '' : 'none';
+  if (showF) {
+    A.band.setAttribute('x1', B.x); A.band.setAttribute('y1', SPOT.y);
+    A.band.setAttribute('x2', finger.x.toFixed(1)); A.band.setAttribute('y2', finger.y.toFixed(1));
+    A.finger.setAttribute('cx', finger.x.toFixed(1)); A.finger.setAttribute('cy', finger.y.toFixed(1));
+  }
+}
+function canAim() { return S && S.phase === 'select' && !animating && S.myRole === 'shooter' && !iAmReady(); }
+
+$('#stage').addEventListener('pointerdown', (e) => {
+  if (!canAim() || e.target.closest('.overbox')) return;
+  e.preventDefault();
+  dragging = { start: svgPoint(e), id: e.pointerId, aim: null };
+  try { $('#stage').setPointerCapture(e.pointerId); } catch {}
+  $('#aimHelp').style.display = 'none';
+});
+$('#stage').addEventListener('pointermove', (e) => {
+  if (!dragging || e.pointerId !== dragging.id) return;
+  if (!canAim()) { dragging = null; if (S && S.phase === 'select') renderSelect(); return; }
+  const cur = svgPoint(e);
+  const a = pullToAim(dragging.start, cur);
+  if (a.len < 10) {
+    dragging.aim = null;
+    if (localAim) drawAim(localAim.x, localAim.y, null, 0); else hideAim();
+    return;
+  }
+  dragging.aim = a;
+  // lastik: topun altından parmağın çekildiği yöne
+  const finger = { x: SPOT.x + (cur.x - dragging.start.x), y: SPOT.y + (cur.y - dragging.start.y) };
+  drawAim(a.x, a.y, finger, a.len / 110);
+});
+function endDrag(e) {
+  if (!dragging || e.pointerId !== dragging.id) return;
+  const a = dragging.aim;
+  dragging = null;
+  if (a && a.len >= 16 && canAim()) {
+    localAim = { x: Math.round(a.x * 10) / 10, y: Math.round(a.y * 10) / 10 };
+    send({ type: 'aim', x: localAim.x, y: localAim.y });
+    sfx.tick();
+    if (navigator.vibrate) navigator.vibrate(15);
+  }
+  if (S && S.phase === 'select') renderSelect();
+}
+$('#stage').addEventListener('pointerup', endDrag);
+$('#stage').addEventListener('pointercancel', endDrag);
+
 $('#readyBtn').onclick = () => {
-  if (localPicks.length !== 3) return;
-  send({ type: 'pick', cells: localPicks });
+  if (S.myRole === 'shooter') {
+    if (!localAim) return;
+    send({ type: 'aim', x: localAim.x, y: localAim.y });
+  } else {
+    if (localPicks.length !== 2) return;
+    send({ type: 'pick', cells: localPicks });
+  }
   send({ type: 'ready' });
   $('#readyBtn').disabled = true;
 };
@@ -460,36 +591,29 @@ function cancelAnim() {
 
 async function playReveal(r) {
   cancelAnim();
+  dragging = null;
   const tok = animToken;
   const alive = () => tok === animToken;
   animating = true;
   hideOver();
   $('#readyBtn').classList.add('hidden');
   $('.timer').classList.add('off');
+  $('#aimHelp').style.display = 'none';
   $('#hint').textContent = `${r.shooterName} 🎯  vs  🧤 ${r.keeperName}`;
   $('#status').textContent = 'Seçimler açıklanıyor…';
   $('#chipS').classList.add('ok'); $('#chipK').classList.add('ok');
   renderScore();
 
-  // 1) seçimleri göster
+  // 1) kalecinin kapattığı bölge + şutörün nişanı
   setKeeper(KEEPER_HOME.x, KEEPER_HOME.y, 0);
-  const marks = [];
-  for (let i = 0; i < 6; i++) {
-    const k = r.keeperPicks.includes(i), s = r.shooterPicks.includes(i);
-    let cls = 'cell';
-    if (k && s) { cls += ' rv-block'; marks.push({ cell: i, icon: '🧤', label: 'TUTAR' }); }
-    else if (s) { cls += ' rv-free'; marks.push({ cell: i, icon: '🎯', label: 'BOŞ' }); }
-    else if (k) { cls += ' rv-keep'; marks.push({ cell: i, icon: '🧤' }); }
-    cellEls[i].setAttribute('class', cls);
-  }
-  setMarks(marks);
+  cellEls.forEach((c, i) => c.setAttribute('class', r.keeperPicks.includes(i) ? 'cell rv-keep' : 'cell hide'));
+  setMarks(r.keeperPicks.map((cell) => ({ cell, icon: '🧤' })));
+  drawAim(r.aim.x, r.aim.y, null, 0);
   sfx.whistle();
-  const free = r.segments.filter((s) => s.type === 'goal').length;
-  $('#status').textContent = free === 0 ? '😱 Kaleci hepsini kapattı!' : `${free} boş bölge → %${free * 25} gol şansı`;
-  await wait(1600); if (!alive()) return;
+  await wait(1400); if (!alive()) return;
+  hideAim();
 
   // 2) şut animasyonu (sonuç sunucuda belirlendi)
-  if (r.cell != null) cellEls[r.cell].setAttribute('class', cellEls[r.cell].getAttribute('class') + ' rv-hit');
   await shoot(r, alive); if (!alive()) return;
 
   animating = false;
@@ -497,12 +621,17 @@ async function playReveal(r) {
   if (S && S.phase === 'over') showOver();
 }
 
-function diveFor(cell) {
-  const c = cellCenter(cell), col = cell % 3, row = Math.floor(cell / 3);
-  if (col === 1) return row === 0 ? { x: 200, y: c.y + 46, r: 0 } : { x: 200, y: 150, r: 0 };
-  const deg = (col === 0 ? -1 : 1) * (row === 0 ? 60 : 84);
+// kalecinin bir noktaya uzanma pozu (eldivenler noktaya gelir)
+function diveTo(px, py) {
+  const dx = px - 200;
+  if (Math.abs(dx) < 40) return py < 111 ? { x: 200, y: py + 46, r: 0 } : { x: 200, y: 150, r: 0 };
+  const deg = Math.sign(dx) * (py < 90 ? 55 : py < 130 ? 70 : 84);
   const rad = (deg * Math.PI) / 180;
-  return { x: c.x - 46 * Math.sin(rad), y: c.y + 46 * Math.cos(rad), r: deg };
+  return { x: px - 46 * Math.sin(rad), y: py + 46 * Math.cos(rad), r: deg };
+}
+function pairCenter(cells) {
+  const a = cellCenter(cells[0]), b = cellCenter(cells[1]);
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
 function bigText(txt, color) {
@@ -524,35 +653,18 @@ function confetti() {
 }
 
 async function shoot(r, alive) {
-  const kp = r.keeperPicks;
-  let target, diveCell, after;
-  if (r.outcome === 'goal') {
-    const c = cellCenter(r.cell);
-    target = { x: c.x + rand(-24, 24), y: c.y + rand(-16, 16) };
-    diveCell = pickOne(kp);
-  } else if (r.outcome === 'save') {
-    const d = diveFor(r.cell), rad = (d.r * Math.PI) / 180;
-    // topu kalecinin eldivenine gönder
-    target = { x: d.x + 46 * Math.sin(rad), y: d.y - 46 * Math.cos(rad) };
-    diveCell = r.cell;
-  } else {
-    if (r.outSide === 'left') target = { x: 40, y: rand(60, 165) };
-    else if (r.outSide === 'right') target = { x: 360, y: rand(60, 165) };
-    else target = { x: rand(90, 310), y: 24 };
-    diveCell = pickOne(kp);
-  }
-  const dive = diveFor(diveCell);
+  const target = { x: r.shot.x, y: r.shot.y };
+  // kaleci: kurtarışta topa, değilse kapattığı bölgenin ortasına uzanır
+  const dp = r.outcome === 'save' ? target : pairCenter(r.keeperPicks);
+  const dive = diveTo(dp.x, dp.y);
 
-  // koşu: top hafif titrer
   $('#status').textContent = `${r.shooterName} topun başında…`;
   setShooter(SHOOTER_HOME.x, SHOOTER_HOME.y);
   await tween(550, (e) => {
     setShooter(lerp(SHOOTER_HOME.x, 184, e), lerp(SHOOTER_HOME.y, 305, e) - Math.abs(Math.sin(e * Math.PI * 4)) * 3, 0);
   }, linear);
   if (!alive()) return;
-  // vuruş anı: hafif öne eğilme
   tween(250, (e) => setShooter(184, 305, Math.sin(e * Math.PI) * 10));
-  if (!alive()) return;
   sfx.kick();
   $('#status').textContent = 'ŞUT!';
 
@@ -573,6 +685,7 @@ async function shoot(r, alive) {
   if (!alive()) return;
 
   if (r.outcome === 'goal') {
+    if (r.cell != null) cellEls[r.cell].setAttribute('class', 'cell rv-free');
     const net = tween(500, (e, t) => {
       const amp = (1 - t) * 3;
       netEl.setAttribute('transform', `translate(${(Math.sin(t * 40) * amp).toFixed(2)},${(Math.cos(t * 33) * amp * 0.6).toFixed(2)})`);
@@ -587,11 +700,10 @@ async function shoot(r, alive) {
     $('#status').textContent = `⚽ ${r.shooterName} gol attı!`;
     await Promise.all([net, ball]);
     netEl.removeAttribute('transform');
-    // top ağdan yere düşer
     await tween(450, (e) => setBall(target.x + (200 - target.x) * 0.12, lerp(target.y + 6, 172, e), 0.46, 990), (t) => t * t);
   } else if (r.outcome === 'save') {
-    const col = r.cell % 3;
-    const dir = col === 0 ? -1 : col === 2 ? 1 : pickOne([-1, 1]);
+    if (r.cell != null) cellEls[r.cell].setAttribute('class', 'cell rv-block');
+    const dir = target.x < 170 ? -1 : target.x > 230 ? 1 : pickOne([-1, 1]);
     bigText('KURTARDI!', '#60a5fa');
     sfx.save();
     if (navigator.vibrate) navigator.vibrate(80);
@@ -603,11 +715,23 @@ async function shoot(r, alive) {
       setBall(x, y, lerp(0.56, 0.85, e), 900 - e * 500);
       setShadow(x, lerp(184, end.y + 8, e), lerp(0.6, 0.85, e), 1);
     });
-    // kaleci yere düşer
     await tween(300, (e) => {
-      const fallY = Math.floor(r.cell / 3) === 0 && col !== 1 ? 165 : dive.y;
-      setKeeper(dive.x, lerp(dive.y, fallY, e), dive.r * (col === 1 ? 1 : lerp(1, 1.25, e)));
+      const fallY = dive.r !== 0 && target.y < 111 ? 165 : dive.y;
+      setKeeper(dive.x, lerp(dive.y, fallY, e), dive.r * (dive.r === 0 ? 1 : lerp(1, 1.2, e)));
     }, (t) => t * t);
+  } else if (r.outcome === 'post') {
+    bigText('DİREK!', '#fbbf24');
+    sfx.post();
+    if (navigator.vibrate) navigator.vibrate([30, 30, 30]);
+    $('#status').textContent = `🥅 ${r.shooterName} direğe nişanladı!`;
+    const dir = target.x < 200 ? -1 : 1;
+    const end = { x: target.x + dir * rand(30, 60), y: rand(230, 265) };
+    await tween(600, (e) => {
+      const x = lerp(target.x, end.x, e);
+      const y = lerp(target.y, end.y, e) - Math.sin(e * Math.PI) * 25;
+      setBall(x, y, lerp(0.56, 0.8, e), 900 + e * 200);
+      setShadow(x, lerp(184, end.y + 8, e), lerp(0.6, 0.8, e), 1);
+    });
   } else {
     bigText('DIŞARI!', '#e4e4e7');
     sfx.ooh();

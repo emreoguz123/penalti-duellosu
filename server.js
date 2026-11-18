@@ -74,10 +74,36 @@ function randId(len, abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') {
   return s;
 }
 function newCode() { let c; do c = randId(4); while (rooms.has(c)); return c; }
-function fillPicks(existing) {
-  const s = new Set(existing);
-  while (s.size < 3) s.add(rnd(6));
-  return [...s];
+// ---- kale geometrisi (istemcideki SVG koordinatları ile aynı) ----
+const GOAL = { x0: 62, x1: 338, y0: 42, y1: 180 };   // kale içi
+const FRAME = 6;                                      // direk / üst direk kalınlığı
+const CW = (GOAL.x1 - GOAL.x0) / 3, CH = (GOAL.y1 - GOAL.y0) / 2;
+const SCATTER = { x: 8, y: 6 };                       // şutun sapma miktarı (standart sapma)
+const PAIRS = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5]];
+const adjacent = (a, b) => PAIRS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+function fillKeeper(picks) {
+  if (picks.length === 2 && adjacent(picks[0], picks[1])) return picks;
+  if (picks.length >= 1) {
+    const nb = PAIRS.filter((p) => p.includes(picks[0])).map((p) => (p[0] === picks[0] ? p[1] : p[0]));
+    return [picks[0], nb[rnd(nb.length)]];
+  }
+  return [...PAIRS[rnd(PAIRS.length)]];
+}
+function randomAim() {
+  return { x: GOAL.x0 + 14 + Math.random() * (GOAL.x1 - GOAL.x0 - 28), y: GOAL.y0 + 12 + Math.random() * (GOAL.y1 - GOAL.y0 - 24) };
+}
+// Şutun gittiği noktaya göre sonuç: { cell, kind: 'in' | 'post' | 'out' }
+function classify(x, y) {
+  const { x0, x1, y0, y1 } = GOAL;
+  if (x > x0 && x < x1 && y > y0 && y < y1) {
+    const col = Math.min(2, Math.floor((x - x0) / CW)), row = Math.min(1, Math.floor((y - y0) / CH));
+    return { cell: row * 3 + col, kind: 'in' };
+  }
+  const onPost = (x >= x0 - FRAME && x <= x0) || (x >= x1 && x <= x1 + FRAME);
+  const onBar = y >= y0 - FRAME && y <= y0 && x >= x0 - FRAME && x <= x1 + FRAME;
+  if ((onPost && y >= y0 - FRAME && y < y1) || onBar) return { cell: null, kind: 'post' };
+  return { cell: null, kind: 'out' };
 }
 
 // 1v1: her oyuncu hem şutör hem kaleci (B). 2v2: S = şutör, K = kaleci
@@ -133,9 +159,8 @@ function view(room, pid) {
     shooterPid: a.shooter ? a.shooter.pid : null,
     keeperPid: a.keeper ? a.keeper.pid : null,
     myRole,
-    myPicks: s && room.phase === 'select'
-      ? (myRole === 'shooter' ? s.shooter : myRole === 'keeper' ? s.keeper : [])
-      : [],
+    myPicks: s && room.phase === 'select' && myRole === 'keeper' ? s.keeper : [],
+    myAim: s && room.phase === 'select' && myRole === 'shooter' ? s.aim : null,
     ready: { shooter: !!(s && s.sReady), keeper: !!(s && s.kReady) },
     remaining: room.phase === 'select' ? Math.max(0, room.deadline - Date.now()) : 0,
     selectMs: SELECT_MS,
@@ -210,7 +235,7 @@ function startSelect(room) {
   clearTimeout(room.timer);
   room.phase = 'select';
   room.kickId++;
-  room.sel = { shooter: [], keeper: [], sReady: false, kReady: false };
+  room.sel = { aim: null, keeper: [], sReady: false, kReady: false };
   room.reveal = null;
   room.deadline = Date.now() + SELECT_MS;
   room.timer = setTimeout(() => resolveKick(room), SELECT_MS + 250);
@@ -220,8 +245,8 @@ function startSelect(room) {
     if (p && p.bot) {
       setTimeout(() => {
         if (room.phase !== 'select' || room.kickId !== kick) return;
-        room.sel[who] = fillPicks([]);
-        room.sel[who === 'shooter' ? 'sReady' : 'kReady'] = true;
+        if (who === 'shooter') { room.sel.aim = randomAim(); room.sel.sReady = true; }
+        else { room.sel.keeper = fillKeeper([]); room.sel.kReady = true; }
         checkBothReady(room);
       }, 1500 + rnd(3500));
     }
@@ -238,17 +263,16 @@ function resolveKick(room) {
   if (room.phase !== 'select') return;
   clearTimeout(room.timer);
   const sel = room.sel;
-  const kp = fillPicks(sel.keeper);
-  const sp = fillPicks(sel.shooter);
-  // Çark: şutörün 3 seçimi (%25'er) + %25 dışarı
-  const segments = sp.map((c) => ({ type: kp.includes(c) ? 'save' : 'goal', cell: c }));
-  segments.push({ type: 'out', cell: null });
-  const resultIndex = rnd(4);
-  const seg = segments[resultIndex];
+  const kp = fillKeeper(sel.keeper);
+  const aim = sel.aim || randomAim();
+  // Şut nişan alınan noktadan biraz sapabilir (direğe/dışarı gidebilir)
+  const shot = { x: aim.x + gauss() * SCATTER.x, y: Math.min(GOAL.y1 - 3, aim.y + gauss() * SCATTER.y) };
+  const c = classify(shot.x, shot.y);
+  const outcome = c.kind === 'in' ? (kp.includes(c.cell) ? 'save' : 'goal') : c.kind;
   const st = room.shootingTeam;
   const scoreBefore = [...room.score];
-  if (seg.type === 'goal') room.score[st]++;
-  room.kicks[st].push(seg.type);
+  if (outcome === 'goal') room.score[st]++;
+  room.kicks[st].push(outcome);
   const a = actors(room);
   room.reveal = {
     seq: ++room.seq,
@@ -257,12 +281,10 @@ function resolveKick(room) {
     shooterName: a.shooter ? a.shooter.name : '?',
     keeperName: a.keeper ? a.keeper.name : '?',
     keeperPicks: kp,
-    shooterPicks: sp,
-    segments,
-    resultIndex,
-    outcome: seg.type,
-    cell: seg.cell,
-    outSide: ['left', 'right', 'over'][rnd(3)],
+    aim,
+    shot,
+    outcome,
+    cell: c.cell,
     scoreBefore,
     scoreAfter: [...room.score],
   };
@@ -374,20 +396,27 @@ function onMessage(ws, raw) {
         startGame(room);
         break;
       }
-      case 'pick': {
-        if (!room || room.phase !== 'select') return;
-        const role = roleOf(room, pid);
-        if (role === 'watch') return;
-        if (role === 'shooter' ? room.sel.sReady : room.sel.kReady) return;
+      case 'pick': { // kaleci: bitişik 2 bölge
+        if (!room || room.phase !== 'select' || roleOf(room, pid) !== 'keeper' || room.sel.kReady) return;
         const cells = Array.isArray(m.cells) ? m.cells : [];
-        const uniq = [...new Set(cells.filter((c) => Number.isInteger(c) && c >= 0 && c < 6))].slice(0, 3);
-        room.sel[role] = uniq;
+        const uniq = [...new Set(cells.filter((c) => Number.isInteger(c) && c >= 0 && c < 6))].slice(0, 2);
+        if (uniq.length === 2 && !adjacent(uniq[0], uniq[1])) return;
+        room.sel.keeper = uniq;
+        break;
+      }
+      case 'aim': { // şutör: kaledeki hedef nokta
+        if (!room || room.phase !== 'select' || roleOf(room, pid) !== 'shooter' || room.sel.sReady) return;
+        const x = Number(m.x), y = Number(m.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        room.sel.aim = { x: Math.max(0, Math.min(400, x)), y: Math.max(0, Math.min(GOAL.y1 - 3, y)) };
         break;
       }
       case 'ready': {
         if (!room || room.phase !== 'select') return;
         const role = roleOf(room, pid);
-        if (role === 'watch' || room.sel[role].length !== 3) return;
+        if (role === 'watch') return;
+        if (role === 'keeper' && room.sel.keeper.length !== 2) return;
+        if (role === 'shooter' && !room.sel.aim) return;
         room.sel[role === 'shooter' ? 'sReady' : 'kReady'] = true;
         checkBothReady(room);
         break;

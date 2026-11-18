@@ -40,10 +40,12 @@ Sunucu `PORT` ortam değişkenini okur. HTTPS'i barındırma servisi sağlar; oy
 - Sağlık kontrolü: `GET /healthz`
 
 ## Kurallar
-- Kale 3×2 = 6 bölge. Kaleci 3, şutör 3 bölge seçer (20 sn ya da ikisi de Hazır).
-- Şans: şutörün 3 seçimi %25'er + %25 dışarı (arka planda hesaplanır, sonuç animasyonda görünür).
-  Seçim kalecinin kapattığı bölgeyse kurtarış, boşsa gol.
-- 5'er atış, eşitlikte ani ölüm.
+- Kale 3×2 = 6 bölge; bölgeleri sadece kaleci görür.
+- Şutör parmağını aşağı çekip bırakır (sapan gibi); ok, şutun gideceği noktayı gösterir.
+- Kaleci bitişik 2 bölge kapatır: yan yana ya da alt alta (çapraz olmaz).
+- 20 sn dolunca ya da ikisi de Hazır'a basınca şut çekilir.
+- Şut nişan alınan noktadan biraz sapabilir (server.js `SCATTER`); köşeye fazla yakın nişan direğe ya da dışarı gidebilir.
+- Top kapatılan bölgeye giderse kurtarış, değilse gol. 5'er atış, eşitlikte ani ölüm.
 
 ## Dosyalar
 - `server.js` – oda yönetimi, kurallar, şut sonucu (sunucu tarafında, hile yapılamaz)
