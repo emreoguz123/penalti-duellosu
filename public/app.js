@@ -83,6 +83,7 @@ const sfx = (() => {
     whistle: () => { tone(2700, 0.28, 'square', 0.035); setTimeout(() => tone(2700, 0.45, 'square', 0.035), 320); },
     cheer: () => { noise(2.4, 1100, 0.4, 0.4); noise(2.0, 2400, 0.15, 0.6); },
     ooh: () => { noise(1.4, 450, 0.3, 1.2); },
+    thud: () => { tone(95, 0.22, 'sine', 0.5, 40); noise(0.18, 320, 0.22, 1); },
     post: () => { tone(880, 0.6, 'triangle', 0.3); tone(1320, 0.45, 'sine', 0.15); noise(1.0, 500, 0.2, 1); },
     save: () => { tone(260, 0.12, 'triangle', 0.35, 120); noise(1.3, 650, 0.25, 0.9); },
     toggle() { on = !on; store.set('snd', on ? '1' : '0'); return on; },
@@ -290,8 +291,30 @@ function applyKits(shootingTeam) {
   $('#karms').setAttribute('stroke', kk.a);
   $('#kshorts').setAttribute('fill', kk.b);
 }
+const kShadowEl = $('#kshadow');
 function setKeeper(x, y, r = 0) {
   keeperEl.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${r.toFixed(1)})`);
+  const lift = Math.max(0, KEEPER_HOME.y - y);            // havadaysa gölge küçülür
+  const lying = Math.min(1, Math.abs(r) / 90);           // yatarken gölge uzar
+  kShadowEl.setAttribute('cx', x.toFixed(1));
+  kShadowEl.setAttribute('rx', (16 + lying * 24 - lift * 0.08).toFixed(1));
+  kShadowEl.style.opacity = Math.max(0.15, 1 - lift / 70).toFixed(2);
+}
+// iniş tozu
+function dust(x, y, side) {
+  const g = $('#dust');
+  for (let i = 0; i < 8; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('r', (2.5 + Math.random() * 2.5).toFixed(1));
+    c.setAttribute('fill', 'rgba(214,200,160,.85)');
+    g.appendChild(c);
+    const dx = (Math.random() - 0.5) * 50 + side * 12, dy = 6 + Math.random() * 16;
+    const anim = c.animate([
+      { transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0.8 },
+      { transform: `translate(${x + dx}px,${y - dy}px) scale(1.6)`, opacity: 0 },
+    ], { duration: 650 + Math.random() * 300, easing: 'ease-out' });
+    anim.onfinish = () => c.remove();
+  }
 }
 function resetScene() {
   setBall(SPOT.x, SPOT.y);
@@ -459,8 +482,13 @@ function tapCell(i) {
 // ----- şutör: sapan gibi çekip bırak -----
 const sceneEl = $('#scene');
 const aimEls = {
-  layer: $('#aimLayer'), trail: $('#aimTrail'), arrow: $('#aimArrow'),
-  cross: $('#aimCross'), band: $('#aimBand'), finger: $('#aimFinger'),
+  layer: $('#aimLayer'), arrow: $('#aimArrow'), grad: $('#aimGrad'),
+  stopMid: $('#aimStopMid'), stopEnd: $('#aimStopEnd'),
+};
+const mixColor = (c1, c2, t) => {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const a = h(c1), b = h(c2);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 };
 let localAim = null, dragging = null;
 const BALL_TOP = { x: SPOT.x, y: SPOT.y - 6 };
@@ -480,30 +508,24 @@ function pullToAim(start, cur) {
   };
 }
 function hideAim() { aimEls.layer.style.display = 'none'; }
-function drawAim(ax, ay, finger, tension) {
+// Modern ok: toptan hedefe incelen, uca doğru parlayan, kanatları geriye yatık
+function drawAim(ax, ay, active, tension) {
   const A = aimEls;
   A.layer.style.display = '';
+  A.layer.classList.toggle('locked', !active);
   const B = BALL_TOP;
   const dx = ax - B.x, dy = ay - B.y, L = Math.hypot(dx, dy) || 1;
   const u = { x: dx / L, y: dy / L }, n = { x: -u.y, y: u.x };
-  const end = { x: ax - u.x * 15, y: ay - u.y * 15 };
-  const H = { x: end.x - u.x * 16, y: end.y - u.y * 16 };
+  const S0 = { x: B.x + u.x * 14, y: B.y + u.y * 14 };   // topun hemen önünden başlar
+  const H = { x: ax - u.x * 22, y: ay - u.y * 22 };       // ok başının boynu
+  const W = { x: H.x - u.x * 7, y: H.y - u.y * 7 };       // geriye yatık kanatlar
   const P = (p, k) => `${(p.x + n.x * k).toFixed(1)},${(p.y + n.y * k).toFixed(1)}`;
-  A.arrow.setAttribute('d', `M${P(B, 7)} L${P(H, 2.5)} L${P(H, 9)} L${end.x.toFixed(1)},${end.y.toFixed(1)} L${P(H, -9)} L${P(H, -2.5)} L${P(B, -7)}Z`);
-  const t = Math.min(1, tension);
-  A.arrow.setAttribute('fill', `rgb(250,${Math.round(204 - 90 * t)},21)`);
-  A.arrow.style.opacity = finger ? 0.95 : 0.75;
-  const mx = (B.x + ax) / 2, my = (B.y + ay) / 2 - L * 0.3;
-  A.trail.setAttribute('d', `M${B.x},${B.y} Q${mx.toFixed(1)},${my.toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}`);
-  A.cross.setAttribute('transform', `translate(${ax.toFixed(1)},${ay.toFixed(1)})`);
-  const showF = !!finger;
-  A.band.style.display = showF ? '' : 'none';
-  A.finger.style.display = showF ? '' : 'none';
-  if (showF) {
-    A.band.setAttribute('x1', B.x); A.band.setAttribute('y1', SPOT.y);
-    A.band.setAttribute('x2', finger.x.toFixed(1)); A.band.setAttribute('y2', finger.y.toFixed(1));
-    A.finger.setAttribute('cx', finger.x.toFixed(1)); A.finger.setAttribute('cy', finger.y.toFixed(1));
-  }
+  A.arrow.setAttribute('d', `M${P(S0, 1.2)} L${P(H, 5)} L${P(W, 13)} L${ax.toFixed(1)},${ay.toFixed(1)} L${P(W, -13)} L${P(H, -5)} L${P(S0, -1.2)}Z`);
+  A.grad.setAttribute('x1', S0.x.toFixed(1)); A.grad.setAttribute('y1', S0.y.toFixed(1));
+  A.grad.setAttribute('x2', ax.toFixed(1)); A.grad.setAttribute('y2', ay.toFixed(1));
+  const t = Math.min(1, tension || 0);
+  A.stopEnd.setAttribute('stop-color', active ? mixColor('#fde047', '#f97316', t) : '#facc15');
+  A.stopMid.setAttribute('stop-color', active ? mixColor('#fef9c3', '#fdba74', t) : '#fef3c7');
 }
 function canAim() { return S && S.phase === 'select' && !animating && S.myRole === 'shooter' && !iAmReady(); }
 
@@ -675,14 +697,22 @@ async function shoot(r, alive) {
     setBall(x, y, lerp(1, 0.56, e), e * 900);
     setShadow(x, lerp(SPOT.y + 10, 184, e), lerp(1, 0.6, e), lerp(1, 0.5, e));
   }, (t) => 1 - Math.pow(1 - t, 1.6));
+  const side = Math.sign(dive.r);
   const keeperDive = (async () => {
-    await wait(110);
-    await tween(430, (e) => {
-      setKeeper(lerp(KEEPER_HOME.x, dive.x, e), lerp(KEEPER_HOME.y, dive.y, e) - Math.sin(e * Math.PI) * 10, lerp(0, dive.r, e));
-    });
+    await wait(40);
+    // hazırlık: dizler bükülür, ağırlık atlanacak tarafa verilir
+    await tween(110, (e) => setKeeper(KEEPER_HOME.x - side * 3 * e, KEEPER_HOME.y + 7 * e, side * 6 * e));
+    if (!alive()) return;
+    // sıçrama: yay çizerek uçar, gövde hızla yatay hale gelir
+    const sx = KEEPER_HOME.x - side * 3, sy = KEEPER_HOME.y + 7, sr = side * 6;
+    const arc = side === 0 ? 0 : dive.y < 111 ? 26 : 12;
+    await tween(420, (e, t) => {
+      setKeeper(lerp(sx, dive.x, e), lerp(sy, dive.y, e) - Math.sin(t * Math.PI) * arc, lerp(sr, dive.r, Math.min(1, t * 1.5)));
+    }, (t) => 1 - Math.pow(1 - t, 2));
   })();
   await Promise.all([ballFly, keeperDive]);
   if (!alive()) return;
+  const recover = keeperRecover(dive, alive);
 
   if (r.outcome === 'goal') {
     if (r.cell != null) cellEls[r.cell].setAttribute('class', 'cell rv-free');
@@ -715,10 +745,6 @@ async function shoot(r, alive) {
       setBall(x, y, lerp(0.56, 0.85, e), 900 - e * 500);
       setShadow(x, lerp(184, end.y + 8, e), lerp(0.6, 0.85, e), 1);
     });
-    await tween(300, (e) => {
-      const fallY = dive.r !== 0 && target.y < 111 ? 165 : dive.y;
-      setKeeper(dive.x, lerp(dive.y, fallY, e), dive.r * (dive.r === 0 ? 1 : lerp(1, 1.2, e)));
-    }, (t) => t * t);
   } else if (r.outcome === 'post') {
     bigText('DİREK!', '#fbbf24');
     sfx.post();
@@ -742,7 +768,41 @@ async function shoot(r, alive) {
       setShadow(target.x + (dx / len) * 70 * e, 184, 0.6, 0.5 * (1 - e));
     }, linear);
   }
-  await wait(1100);
+  await recover;
+  if (!alive()) return;
+  await wait(450);
+}
+
+// Kaleci yere düşer, biraz kayar, sonra kalkar
+async function keeperRecover(dive, alive) {
+  const side = Math.sign(dive.r);
+  if (side === 0) {
+    // ortada: ayaklarının üstüne iner, dizlerini büküp doğrulur
+    await tween(260, (e) => setKeeper(dive.x, lerp(dive.y, KEEPER_HOME.y + 7, e), 0), (t) => t * t);
+    if (!alive()) return;
+    dust(dive.x, 182, 0);
+    sfx.thud();
+    await tween(340, (e) => setKeeper(dive.x, lerp(KEEPER_HOME.y + 7, KEEPER_HOME.y, e), 0), easeInOut);
+    return;
+  }
+  // yana uçuş: yerçekimiyle yere çakılır
+  const LYING_Y = 166, lyingR = side * 92;
+  const landX = dive.x + side * 14;
+  await tween(340, (e) => setKeeper(lerp(dive.x, landX, e), lerp(dive.y, LYING_Y, e), lerp(dive.r, lyingR, e)), (t) => t * t);
+  if (!alive()) return;
+  dust(landX + side * 8, 182, side);
+  sfx.thud();
+  if (navigator.vibrate) navigator.vibrate(25);
+  // küçük sekme ve kayma
+  await tween(240, (e, t) => setKeeper(landX + side * 9 * e, LYING_Y - Math.sin(t * Math.PI) * 4, lyingR), easeOut);
+  if (!alive()) return;
+  await wait(420);
+  if (!alive()) return;
+  const gx = landX + side * 9;
+  // doğrulma: önce dizlerinin üstüne, sonra ayağa
+  await tween(330, (e) => setKeeper(gx, lerp(LYING_Y, 157, e), lerp(lyingR, side * 30, e)), easeInOut);
+  if (!alive()) return;
+  await tween(380, (e) => setKeeper(gx, lerp(157, KEEPER_HOME.y, e), lerp(side * 30, 0, e)), easeOut);
 }
 
 // ================= maç sonu =================

@@ -103,6 +103,15 @@
           <pattern id="kitK" width="8" height="8" patternUnits="userSpaceOnUse">
             <rect class="ka" width="8" height="8" fill="#facc15"/><rect class="kb" x="4" width="4" height="8" fill="#1e3a8a"/>
           </pattern>
+          <linearGradient id="aimGrad" gradientUnits="userSpaceOnUse" x1="200" y1="290" x2="200" y2="100">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+            <stop id="aimStopMid" offset=".45" stop-color="#fef3c7" stop-opacity=".55"/>
+            <stop id="aimStopEnd" offset="1" stop-color="#facc15" stop-opacity="1"/>
+          </linearGradient>
+          <filter id="aimGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
         </defs>
         <rect width="400" height="140" fill="url(#sky)"/>
         <g id="crowd"></g>
@@ -122,6 +131,8 @@
           <rect x="76" y="56" width="248" height="124" fill="rgba(0,0,0,.18)"/>
         </g>
 
+        <ellipse id="kshadow" cx="200" cy="182" rx="16" ry="3.5" fill="rgba(0,0,0,.35)"/>
+        <g id="dust"></g>
         <g id="keeper" transform="translate(200,142)">
           <path d="M-7 2 L-9 37 M7 2 L9 37" stroke="#1f2937" stroke-width="7" stroke-linecap="round"/>
           <ellipse cx="-9" cy="38" rx="6" ry="3" fill="#111"/><ellipse cx="9" cy="38" rx="6" ry="3" fill="#111"/>
@@ -156,16 +167,8 @@
           <circle cx="0" cy="-63" r="7.5" fill="#3f2a1d"/>
         </g>
 
-        <g id="aimLayer" style="display:none">
-          <path id="aimTrail" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="5 5"/>
-          <g id="aimCross">
-            <circle r="11" fill="rgba(250,204,21,.15)" stroke="#facc15" stroke-width="2.5"/>
-            <circle r="2.5" fill="#facc15"/>
-            <path d="M-16 0H-7M7 0H16M0 -16V-7M0 7V16" stroke="#facc15" stroke-width="2"/>
-          </g>
-          <path id="aimArrow" fill="#facc15" stroke="rgba(0,0,0,.45)" stroke-width="1"/>
-          <line id="aimBand" stroke="rgba(255,255,255,.85)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 3"/>
-          <circle id="aimFinger" r="7" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-width="1.5"/>
+        <g id="aimLayer" style="display:none" filter="url(#aimGlow)">
+          <path id="aimArrow" fill="url(#aimGrad)" stroke="url(#aimGrad)" stroke-width="1.5" stroke-linejoin="round"/>
         </g>
         <text id="aimHelp" class="aim-help" x="200" y="266" text-anchor="middle" style="display:none">👆 Aşağı çek ve bırak</text>
 

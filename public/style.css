@@ -161,3 +161,6 @@ input:focus { border-color: var(--gold); }
 .dot.post { background: #dc2626; }
 .aim-help { font-size: 15px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.6); stroke-width: 3px; animation: helpPulse 1.2s ease-in-out infinite; }
 @keyframes helpPulse { 50% { opacity: .35; } }
+
+#aimLayer.locked { animation: aimPulse 1.2s ease-in-out infinite; }
+@keyframes aimPulse { 50% { opacity: .55; } }
