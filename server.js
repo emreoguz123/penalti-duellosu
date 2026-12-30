@@ -53,6 +53,7 @@ async function katilAdresi(req, kod) {
 
 async function istek(req, res) {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/healthz') return res.writeHead(200).end('ok'); // Render sağlık kontrolü
   if (url.pathname === '/qr.svg') {
     const kod = url.searchParams.get('kod') || '';
     if (!/^[A-Z]{4}$/.test(kod)) return res.writeHead(400).end();
