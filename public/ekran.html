@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr" class="tv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yılbaşı Oyunları</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/stil.css">
+  <link rel="stylesheet" href="/tombala.css">
+  <link rel="stylesheet" href="/bilgi.css">
+  <link rel="stylesheet" href="/arttirma.css">
+  <link rel="stylesheet" href="/ipucu.css">
+</head>
+<body class="ekran">
+  <div class="manzara" aria-hidden="true">
+    <svg viewBox="0 0 1600 260" preserveAspectRatio="none">
+      <path fill="#1f4236" d="M0 130 Q220 40 480 110 T980 90 T1600 70 V260 H0Z"/>
+      <path fill="#7fa394" d="M0 190 Q300 90 700 165 T1600 130 V260 H0Z"/>
+      <path fill="#dfeae2" d="M0 215 Q420 165 860 212 T1600 180 V260 H0Z"/>
+    </svg>
+    <canvas id="kar"></canvas>
+  </div>
+  <ul class="ip" id="ip" aria-label="Oyuncular" aria-live="polite"></ul>
+  <main id="lobi">
+    <section class="davet" aria-label="Katılma bilgileri">
+      <img id="qr" alt="Odaya katılmak için QR kod">
+      <p class="kod" id="kod">····</p>
+      <p class="adres" id="adres"></p>
+    </section>
+    <section>
+      <h1>Telefonunu çıkar, ışığını yak</h1>
+      <p class="alt" id="davetNot">QR kodu okut ve adını yaz. Telefonun bu ekranla aynı Wi&#8209;Fi ağında olmalı.</p>
+      <div class="oyunlar" id="oyunlar" role="group" aria-label="Oyun seç"></div>
+      <button class="ana baslat" id="baslat" hidden></button>
+    </section>
+    <svg class="agac" viewBox="0 0 300 470" aria-hidden="true">
+      <ellipse cx="150" cy="455" rx="120" ry="12" fill="#0b1814" opacity=".35"/>
+      <path fill="#6b4530" d="M134 400h32v54h-32z"/>
+      <g stroke-linejoin="round" stroke-width="8">
+        <path fill="#1c5a40" stroke="#1c5a40" d="M150 215 L278 412 Q214 432 150 418 Q86 432 22 412Z"/>
+        <path fill="#247050" stroke="#247050" d="M150 130 L246 308 Q198 326 150 314 Q102 326 54 308Z"/>
+        <path fill="#2d8761" stroke="#2d8761" d="M150 52 L212 206 Q181 220 150 211 Q119 220 88 206Z"/>
+      </g>
+      <g fill="none" stroke="#f4faf5" stroke-width="9" stroke-linecap="round">
+        <path d="M22 412 Q86 432 150 418 Q214 432 278 412"/>
+        <path d="M54 308 Q102 326 150 314 Q198 326 246 308"/>
+        <path d="M88 206 Q119 220 150 211 Q181 220 212 206"/>
+      </g>
+      <g class="isiklar">
+          <circle cx="150" cy="92" r="2.6" style="animation-delay:-0.0s"/>
+          <circle cx="128" cy="150" r="2.6" style="animation-delay:-0.7s"/>
+          <circle cx="168" cy="168" r="2.6" style="animation-delay:-1.4s"/>
+          <circle cx="104" cy="232" r="2.6" style="animation-delay:-2.1s"/>
+          <circle cx="134" cy="222" r="2.6" style="animation-delay:-2.8s"/>
+          <circle cx="166" cy="232" r="2.6" style="animation-delay:-0.5s"/>
+          <circle cx="198" cy="226" r="2.6" style="animation-delay:-1.2s"/>
+          <circle cx="84" cy="330" r="2.6" style="animation-delay:-1.9s"/>
+          <circle cx="104" cy="346" r="2.6" style="animation-delay:-2.6s"/>
+          <circle cx="134" cy="300" r="2.6" style="animation-delay:-0.3s"/>
+          <circle cx="168" cy="296" r="2.6" style="animation-delay:-1.0s"/>
+          <circle cx="200" cy="340" r="2.6" style="animation-delay:-1.7s"/>
+          <circle cx="222" cy="328" r="2.6" style="animation-delay:-2.4s"/>
+          <circle cx="50" cy="398" r="2.6" style="animation-delay:-0.1s"/>
+          <circle cx="84" cy="402" r="2.6" style="animation-delay:-0.8s"/>
+          <circle cx="134" cy="362" r="2.6" style="animation-delay:-1.5s"/>
+          <circle cx="166" cy="360" r="2.6" style="animation-delay:-2.2s"/>
+          <circle cx="218" cy="402" r="2.6" style="animation-delay:-2.9s"/>
+          <circle cx="252" cy="398" r="2.6" style="animation-delay:-0.6s"/>
+      </g>
+      <g id="suslar"></g>
+      <path class="yildiz" d="M150 14 L159 38 L185 39 L165 55 L172 80 L150 65 L128 80 L135 55 L115 39 L141 38Z"/>
+    </svg>
+  </main>
+  <section class="oyun-alani" id="oyunAlani" hidden></section>
+  <p class="uyari" id="uyari" role="status" hidden></p>
+  <script src="/ortak.js"></script>
+  <script src="/sahne.js"></script>
+  <script src="/ses.js"></script>
+  <script src="/tombala-yorum.js"></script>
+  <script src="/tombala-ekran.js"></script>
+  <script src="/bilgi-ekran.js"></script>
+  <script src="/arttirma-ortak.js"></script>
+  <script src="/arttirma-ekran.js"></script>
+  <script src="/ipucu-ekran.js"></script>
+  <script src="/sigdir.js"></script>
+  <script src="/ekran.js"></script>
+</body>
+</html>

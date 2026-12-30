@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10231c">
+  <title>Yılbaşı Oyunları – Katıl</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/stil.css">
+  <link rel="stylesheet" href="/tombala.css">
+  <link rel="stylesheet" href="/bilgi.css">
+  <link rel="stylesheet" href="/arttirma.css">
+  <link rel="stylesheet" href="/ipucu.css">
+</head>
+<body class="telefon">
+  <main>
+    <form id="form" novalidate hidden>
+      <h1>Odaya katıl</h1>
+      <label for="kod">Ekrandaki kod</label>
+      <input id="kod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="kodHata">
+      <p class="hata" id="kodHata" role="alert"></p>
+      <label for="ad">Adın</label>
+      <input id="ad" maxlength="14" autocomplete="given-name" aria-describedby="adHata">
+      <p class="hata" id="adHata" role="alert"></p>
+      <fieldset id="renk" tabindex="-1" aria-describedby="renkHata" hidden>
+        <legend>Işığının rengi<span id="renkAdi"></span></legend>
+        <div class="renkler" id="renkler"></div>
+      </fieldset>
+      <p class="hata" id="renkHata" role="alert"></p>
+      <button class="ana" id="katil">Işığımı yak</button>
+    </form>
+
+    <section class="salon" id="salon" hidden>
+      <div class="ust"><span id="oda"></span><button class="cik" id="cik">Odadan çık</button></div>
+      <button class="isik" id="isik">
+        <span class="ampul"></span>
+        <strong id="adim"></strong>
+        <span class="puan" id="puan"></span>
+        <span>Dokun, ekrandaki ışığın parlasın</span>
+      </button>
+      <p class="bilgi" id="bilgi" role="status"></p>
+    </section>
+
+    <section id="tombala" hidden>
+      <div class="tk-bas"><p id="tkBen"></p><p id="tkDurum" role="status"></p></div>
+      <div id="tkListe"></div>
+      <div id="tkOyun">
+        <p class="tk-son">Son sayı <b id="tkSayi"></b></p>
+        <div id="tkKart"></div>
+        <button class="ana" id="tkBagir">Çinko!</button>
+      </div>
+    </section>
+
+    <section id="yarisma" hidden>
+      <div><p id="byBen"></p><p id="byDurum" role="status"></p></div>
+      <div><p id="bySira"></p><h2 id="bySoru"></h2></div>
+      <div id="bySiklar" hidden></div>
+    </section>
+
+    <section id="arttirma" hidden>
+      <div><p id="arBen"></p><p id="arDurum" role="status"></p></div>
+      <div id="arGovde"></div>
+      <div id="arDugmeler"></div>
+    </section>
+
+    <section id="ipucu" hidden>
+      <div><p id="ipBen"></p><p id="ipDurum" role="status"></p></div>
+      <form id="ipForm" autocomplete="off">
+        <input id="ipTahmin" maxlength="40" aria-label="Tahminin" placeholder="Tahminin" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+        <button class="ana" id="ipGonder">Gönder</button>
+      </form>
+      <h2 id="ipCevap"></h2>
+      <ol id="ipListe"></ol>
+    </section>
+  </main>
+  <script src="/ortak.js"></script>
+  <script src="/tombala-telefon.js"></script>
+  <script src="/bilgi-telefon.js"></script>
+  <script src="/arttirma-ortak.js"></script>
+  <script src="/arttirma-telefon.js"></script>
+  <script src="/ipucu-telefon.js"></script>
+  <script src="/telefon.js"></script>
+</body>
+</html>

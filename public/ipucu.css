@@ -1,0 +1,43 @@
+@keyframes i-kisal { from { width: 100%; } to { width: 0; } }
+
+/* --- Büyük ekran --- */
+.oyun-alani > .i-alan { display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+.i-alan[data-i="hazir"], .i-alan[data-i="bitti"] { align-items: center; }
+.i-alan[data-i="hazir"] h1 { font-size: min(calc(5 * var(--vw)), calc(9 * var(--vh))); }
+.i-kurallar { display: grid; gap: .6rem; max-width: 42em; padding-left: 1.3rem; font-size: 1.5rem; }
+.i-kurallar ::marker { color: var(--altin); }
+.i-ust { display: flex; align-items: center; font-size: 1.35rem; color: var(--soluk); }
+.i-ust .t-dugmeler { margin: 0 0 0 auto; }
+.i-ust .ana { padding: .6rem 1.4rem; font-size: 1.2rem; }
+.i-alan[data-i="kelime"] h1 { font-size: min(calc(4 * var(--vw)), calc(7 * var(--vh))); line-height: 1.1; }
+.i-alan .i-cevap { color: var(--altin); }
+.i-sure { height: .7rem; border-radius: .35rem; background: var(--cam); overflow: hidden; }
+.i-sure i { display: block; height: 100%; background: var(--altin); }
+.i-liste { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-template: repeat(5, minmax(3.4rem, auto)) / 1fr 1fr; gap: .5rem 1rem; }
+.i-liste li { display: grid; grid-template-columns: 2.6rem 1fr; gap: .6rem; align-items: center; padding: .3rem .9rem; border-radius: 10px; background: var(--cam); font-size: 1.45rem; line-height: 1.15; }
+.i-liste b { color: var(--altin); font-size: 1.6rem; text-align: center; }
+.i-liste .kapali { opacity: .35; }
+.i-liste .yeni { background: var(--altin); color: var(--gece); font-weight: 700; }
+.i-liste .yeni b { color: inherit; }
+.i-bilenler { display: flex; flex-wrap: wrap; gap: .4rem .6rem; min-height: 2.4rem; align-items: center; font-size: 1.25rem; color: var(--soluk); }
+.i-bilenler em { padding: .15rem .8rem; font-style: normal; font-weight: 700; border-radius: 1rem; background: var(--gece); color: var(--krem); box-shadow: inset 0 0 0 2px var(--renk); }
+@media (max-width: 1100px) and (orientation: portrait) { .i-liste { grid-auto-flow: row; grid-template: none / 1fr; } }
+
+/* --- Telefon --- */
+.telefon #ipucu { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: .8rem; }
+#ipBen { color: var(--altin); }
+#ipDurum { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+#ipDurum.dogru, #ipDurum.yanlis { padding: .5rem .8rem; border-radius: 10px; }
+#ipDurum.dogru { background: #16c653; color: #04210d; }
+#ipDurum.yanlis { background: var(--cam); }
+#ipForm { display: grid; grid-template-columns: 1fr auto; gap: .6rem; }
+#ipForm[hidden] { display: none; }
+#ipForm input { min-width: 0; margin: 0; font-size: 1.3rem; }
+#ipForm button { margin: 0; padding: .6rem 1.1rem; font-size: 1.2rem; width: auto; }
+#ipForm button:disabled { opacity: .4; }
+#ipCevap { font-size: 2rem; line-height: 1.15; color: var(--altin); }
+#ipCevap:empty { display: none; }
+#ipListe { list-style: none; padding: 0; display: grid; gap: .4rem; }
+#ipListe li { display: grid; grid-template-columns: 1.8rem 1fr; gap: .5rem; padding: .5rem .8rem; border-radius: 8px; background: var(--cam); font-size: 1.1rem; }
+#ipListe li:first-child { font-size: 1.3rem; font-weight: 700; }
+#ipListe b { color: var(--altin); }
