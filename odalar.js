@@ -3,6 +3,7 @@ const { Tombala } = require('./tombala');
 const { BilgiYarismasi } = require('./bilgi');
 const { AcikArttirma } = require('./arttirma');
 const { OnIpucu } = require('./ipucu');
+const { Kasa } = require('./kasa');
 
 // Karışan harfler (I/İ, O, Q, W, X) yok.
 const HARFLER = 'ABCDEFGHJKLMNPRSTUVYZ';
@@ -22,10 +23,11 @@ const OYUNLAR = [
   { id: 'tombala', ad: 'Tombala', tanim: 'Kartın telefonunda, sayılar ekranda.', hazir: true },
   { id: 'bilgi', ad: 'Bilgi Yarışması', tanim: '2026’da neler oldu? Hızlı ve doğru cevaplayan kazanır.', hazir: true },
   { id: 'arttirma', ad: 'Açık Arttırma', tanim: 'İkişer ikişer: 25 para, 16 şarkı, en iyi 8’i kapan kazanır.', hazir: true },
-  { id: 'ipucu', ad: '10 İpucu', tanim: 'Genelden özele ipuçları. Ne kadar erken bilirsen o kadar çok puan.', hazir: true },
+  { id: 'ipucu', ad: '10 İpucu', tanim: 'Ne kadar erken bilirsen o kadar çok puan.', hazir: true },
+  { id: 'kasa', ad: 'Kasa', tanim: 'Zarı at, ilerle: ödül, ceza, çekiliş ve parti görevleri.', hazir: true },
 ];
 
-const OYUN_SINIFLARI = { tombala: Tombala, bilgi: BilgiYarismasi, arttirma: AcikArttirma, ipucu: OnIpucu };
+const OYUN_SINIFLARI = { tombala: Tombala, bilgi: BilgiYarismasi, arttirma: AcikArttirma, ipucu: OnIpucu, kasa: Kasa };
 
 // 4000 üstü kodlarda telefon kendiliğinden yeniden bağlanmaz.
 const KAPAT = { BASKA_SEKME: 4001, CIKARILDI: 4002, AYRILDI: 4003 };

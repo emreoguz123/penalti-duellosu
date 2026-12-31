@@ -5,6 +5,7 @@ const OYUN_BOLUMU = {
   bilgi: { bolum: 'yarisma', durum: 'byDurum', ciz: (d) => bilgiTelefon.ciz(d) },
   arttirma: { bolum: 'arttirma', durum: 'arDurum', ciz: (d) => arttirmaTelefon.ciz(d) },
   ipucu: { bolum: 'ipucu', durum: 'ipDurum', ciz: (d) => ipucuTelefon.ciz(d) },
+  kasa: { bolum: 'kasa', durum: 'kaDurum', ciz: (d) => kasaTelefon.ciz(d) },
 };
 function bolumGoster(tur) {
   for (const [t, o] of Object.entries(OYUN_BOLUMU)) $(o.bolum).hidden = t !== tur;

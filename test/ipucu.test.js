@@ -34,6 +34,7 @@ test('kelimeler eksiksiz, ipucu cevabı söylemez, cevaplar birbirine karışmaz
   const kucuk = (s) => s.toLocaleLowerCase('tr');
   for (const k of KELIMELER) {
     assert.equal(k.ipuclari.length, 10, k.cevap);
+    assert.ok(k.kategori, k.cevap);
     assert.ok(k.ipuclari.every(Boolean), k.cevap);
     for (const kabul of k.kabul) {
       assert.ok(I.dogruMu(k, kabul), kabul);
@@ -63,14 +64,16 @@ test('erken bilen çok puan alır, her ipucunda tek tahmin hakkı var', (t) => {
   assert.equal(k.tel[1].son.aktif.bekle, true);
   k.bil(1); // Aynı ipucunda ikinci tahmin sayılmaz.
   assert.equal(k.oyun.bilenler.size, 1);
+  assert.match(k.tel[2].son.aktif.kalip, /^[_ ]+$/);
   k.ilerle(I.IPUCU_MS);
   assert.equal(k.tel[1].son.aktif.bekle, false);
   k.bil(1);
   for (let i = 0; i < 8; i++) k.ilerle(I.IPUCU_MS);
-  assert.equal(k.tel[2].son.aktif.puan, 1);
+  assert.equal(k.tel[2].son.aktif.puan, 2);
+  assert.equal(k.tel[2].son.aktif.kalip[0], k.oyun.kelime.cevap[0]);
   k.ilerle(I.SON_IPUCU_MS);
   assert.equal(k.oyun.evre, 'cevap');
-  assert.deepEqual([0, 1, 2].map(k.puan), [10, 9, 0]);
+  assert.deepEqual([0, 1, 2].map(k.puan), [20, 18, 0]);
 });
 
 test('cevap ve açılmamış ipuçları gönderilmez', (t) => {
@@ -110,9 +113,9 @@ test('8 kelime sonunda sıralama gelir, yeni turda kelimeler tekrar etmez', (t) 
       k.ilerle(I.CEVAP_MS);
     }
     assert.equal(k.oyun.evre, 'bitti');
-    assert.deepEqual(k.ekran.son.aktif.siralama.map((s) => [s.yer, s.puan, s.dogru]), [[1, 80, 8], [2, 72, 8]]);
+    assert.deepEqual(k.ekran.son.aktif.siralama.map((s) => [s.yer, s.puan, s.dogru]), [[1, 160, 8], [2, 144, 8]]);
     k.oyna(k.ekran, 'yeniTur');
   }
   assert.equal(new Set(gelen).size, 24);
-  assert.equal(k.puan(0), 240);
+  assert.equal(k.puan(0), 480);
 });

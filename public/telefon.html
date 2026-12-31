@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/bilgi.css">
   <link rel="stylesheet" href="/arttirma.css">
   <link rel="stylesheet" href="/ipucu.css">
+  <link rel="stylesheet" href="/kasa.css">
 </head>
 <body class="telefon">
   <main>
@@ -69,8 +70,18 @@
         <input id="ipTahmin" maxlength="40" aria-label="Tahminin" placeholder="Tahminin" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
         <button class="ana" id="ipGonder">Gönder</button>
       </form>
+      <div class="ip-tur"><strong id="ipTur"></strong><div id="ipKalip"></div></div>
       <h2 id="ipCevap"></h2>
       <ol id="ipListe"></ol>
+    </section>
+
+    <section id="kasa" hidden>
+      <div class="ka-ust">
+        <div id="kaPiyon"></div><span id="kaAd"></span><span id="kaBilgi"></span>
+        <div class="ka-para"><b id="kaPara"></b><span id="kaFark"></span></div>
+      </div>
+      <p id="kaDurum" role="status"></p>
+      <div id="kaGovde"></div>
     </section>
   </main>
   <script src="/ortak.js"></script>
@@ -79,6 +90,8 @@
   <script src="/arttirma-ortak.js"></script>
   <script src="/arttirma-telefon.js"></script>
   <script src="/ipucu-telefon.js"></script>
+  <script src="/kasa-ortak.js"></script>
+  <script src="/kasa-telefon.js"></script>
   <script src="/telefon.js"></script>
 </body>
 </html>

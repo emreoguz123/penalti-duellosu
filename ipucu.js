@@ -2,7 +2,9 @@ const { randomInt } = require('node:crypto');
 const KELIMELER = require('./kelimeler');
 
 const TUR_KELIME = 8;
-const IPUCU_MS = 8000;
+const IPUCU_PUAN = 2; // Kalan her ipucu 2 puan: ilk ipucunda 20, sonuncuda 2.
+const ILK_HARF = 5; // 6. ipucundan itibaren kelimelerin ilk harfi açılır.
+const IPUCU_MS = 10000;
 const SON_IPUCU_MS = 15000; // Son ipucundan sonra yazmaya biraz daha süre.
 const HERKES_MS = 2000; // Herkes bilince cevabın açılmasına kalan süre.
 const CEVAP_MS = 7000;
@@ -68,7 +70,12 @@ class OnIpucu {
     this.zamanlayici = setTimeout(() => { is(); this.yayinla(); }, ms);
   }
   get kelime() { return this.kelimeler[this.sira]; }
-  get puan() { return this.kelime.ipuclari.length - this.ipucuNo; }
+  get sonIpucu() { return this.ipucuNo >= this.kelime.ipuclari.length - 1; }
+  get puan() { return (this.kelime.ipuclari.length - this.ipucuNo) * IPUCU_PUAN; }
+  // Harf kutuları: "_____ ____", sonradan "S____ A___".
+  get kalip() {
+    return this.kelime.cevap.split(' ').map((k) => (this.ipucuNo >= ILK_HARF ? k[0] : '_') + '_'.repeat(k.length - 1)).join(' ');
+  }
 
   ekranMesaj(m) {
     if (m.e === 'basla' && this.evre === 'hazir') { this.kelimeleriSec(); this.siradaki(); }
@@ -95,9 +102,9 @@ class OnIpucu {
   }
 
   ipucuSuresi() {
-    this.sure = this.puan > 1 ? IPUCU_MS : SON_IPUCU_MS;
+    this.sure = this.sonIpucu ? SON_IPUCU_MS : IPUCU_MS;
     this.sonra(this.sure, () => {
-      if (this.puan > 1) { this.ipucuNo++; this.ipucuSuresi(); }
+      if (!this.sonIpucu) { this.ipucuNo++; this.ipucuSuresi(); }
       else this.cevabiGoster();
     });
   }
@@ -156,7 +163,8 @@ class OnIpucu {
     return {
       tur: 'ipucu', evre, sira: this.sira, toplam: TUR_KELIME,
       ipuclari: oyunda ? kelime.ipuclari.slice(0, evre === 'cevap' ? undefined : this.ipucuNo + 1) : [],
-      puan: evre === 'ipucu' ? this.puan : null,
+      kategori: oyunda ? kelime.kategori : null, kalip: evre === 'ipucu' ? this.kalip : null,
+      ipucuPuan: IPUCU_PUAN, puan: evre === 'ipucu' ? this.puan : null, sonIpucu: evre === 'ipucu' && this.sonIpucu,
       cevap: evre === 'cevap' ? kelime.cevap : null,
       sure: this.sure ?? null,
       kalan: evre === 'ipucu' ? Math.max(0, this.bitis - Date.now()) : null,
@@ -191,4 +199,4 @@ class OnIpucu {
   }
 }
 
-module.exports = { OnIpucu, dogruMu, TUR_KELIME, IPUCU_MS, SON_IPUCU_MS, HERKES_MS, CEVAP_MS };
+module.exports = { OnIpucu, dogruMu, TUR_KELIME, IPUCU_PUAN, IPUCU_MS, SON_IPUCU_MS, HERKES_MS, CEVAP_MS };

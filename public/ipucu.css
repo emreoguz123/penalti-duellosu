@@ -1,3 +1,8 @@
+/* Harf kutuları: iki ekranda da aynı */
+.i-kalip { display: flex; flex-wrap: wrap; gap: .5em 1.1em; }
+.i-kalip span { display: flex; gap: .18em; }
+.i-kalip i { display: grid; place-items: center; width: 1.25em; height: 1.45em; font-style: normal; font-weight: 700; line-height: 1; border-radius: .2em; background: var(--krem); color: var(--gece); }
+
 @keyframes i-kisal { from { width: 100%; } to { width: 0; } }
 
 /* --- Büyük ekran --- */
@@ -6,7 +11,9 @@
 .i-alan[data-i="hazir"] h1 { font-size: min(calc(5 * var(--vw)), calc(9 * var(--vh))); }
 .i-kurallar { display: grid; gap: .6rem; max-width: 42em; padding-left: 1.3rem; font-size: 1.5rem; }
 .i-kurallar ::marker { color: var(--altin); }
-.i-ust { display: flex; align-items: center; font-size: 1.35rem; color: var(--soluk); }
+.i-tur { padding: .3rem 1rem; border-radius: 8px; background: var(--altin); color: var(--gece); font-size: 1.6rem; }
+.i-alan .i-kalip { font-size: 2.3rem; }
+.i-ust { display: flex; align-items: center; gap: 1.2rem; font-size: 1.35rem; color: var(--soluk); }
 .i-ust .t-dugmeler { margin: 0 0 0 auto; }
 .i-ust .ana { padding: .6rem 1.4rem; font-size: 1.2rem; }
 .i-alan[data-i="kelime"] h1 { font-size: min(calc(4 * var(--vw)), calc(7 * var(--vh))); line-height: 1.1; }
@@ -30,11 +37,13 @@
 #ipDurum.dogru, #ipDurum.yanlis { padding: .5rem .8rem; border-radius: 10px; }
 #ipDurum.dogru { background: #16c653; color: #04210d; }
 #ipDurum.yanlis { background: var(--cam); }
-#ipForm { display: grid; grid-template-columns: 1fr auto; gap: .6rem; }
+#ipForm { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: .6rem; }
 #ipForm[hidden] { display: none; }
 #ipForm input { min-width: 0; margin: 0; font-size: 1.3rem; }
 #ipForm button { margin: 0; padding: .6rem 1.1rem; font-size: 1.2rem; width: auto; }
 #ipForm button:disabled { opacity: .4; }
+#ipTur:not(:empty) { display: inline-block; margin-bottom: .5rem; padding: .2rem .7rem; border-radius: 6px; background: var(--altin); color: var(--gece); font-size: 1.1rem; }
+#ipKalip { font-size: 1.05rem; }
 #ipCevap { font-size: 2rem; line-height: 1.15; color: var(--altin); }
 #ipCevap:empty { display: none; }
 #ipListe { list-style: none; padding: 0; display: grid; gap: .4rem; }

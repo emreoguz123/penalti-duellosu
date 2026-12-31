@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const EKRANLAR = { tombala: tombalaEkran, bilgi: bilgiEkran, arttirma: arttirmaEkran, ipucu: ipucuEkran };
+const EKRANLAR = { tombala: tombalaEkran, bilgi: bilgiEkran, arttirma: arttirmaEkran, ipucu: ipucuEkran, kasa: kasaEkran };
 let kod = '', adres = '', acikOyun = null, oncekiSes = null;
 
 function uyar(metin) {

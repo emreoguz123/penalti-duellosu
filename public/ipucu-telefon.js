@@ -6,7 +6,7 @@ const ipucuTelefon = (() => {
     if (a.evre === 'hazir') return 'Oyun birazdan başlıyor. Hazır ol!';
     if (a.evre === 'ipucu') {
       if (a.kazanilan) return `Bildin! +${a.kazanilan} puan. Sakın söyleme!`;
-      if (a.bekle) return `“${a.tahminim}” değil. ${a.puan > 1 ? 'Sonraki ipucunu bekle.' : 'Hakkın bitti.'}`;
+      if (a.bekle) return `“${a.tahminim}” değil. ${a.sonIpucu ? 'Hakkın bitti.' : 'Sonraki ipucunu bekle.'}`;
       return `Şimdi bilirsen ${a.puan} puan.`;
     }
     if (a.evre === 'cevap') return a.kazanilan ? `Bildin! +${a.kazanilan} puan` : 'Bu sefer olmadı.';
@@ -34,11 +34,13 @@ const ipucuTelefon = (() => {
       $('ipDurum').className = a.kazanilan ? 'dogru' : a.bekle ? 'yanlis' : '';
       $('ipForm').hidden = a.evre !== 'ipucu' || Boolean(a.kazanilan);
       $('ipGonder').disabled = Boolean(a.bekle);
+      $('ipTur').textContent = a.kategori ?? '';
+      $('ipKalip').replaceChildren(...(a.kalip ? [harfKutulari(a.kalip)] : []));
       $('ipCevap').textContent = a.cevap ?? '';
       // En yeni ipucu üstte: klavye açıkken de görünür.
       $('ipListe').replaceChildren(...a.ipuclari.map((m, i) => {
         const li = el('li');
-        li.append(el('b', '', 10 - i), el('span', '', m));
+        li.append(el('b', '', (10 - i) * a.ipucuPuan), el('span', '', m));
         return li;
       }).reverse());
     },

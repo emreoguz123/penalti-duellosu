@@ -31,6 +31,20 @@ function baglan({ acildi, mesaj, koptu, bitti }) {
   };
 }
 
+// 10 İpucu'nun harf kutuları: "S____ A___" → iki kelime, harf harf kutu.
+function harfKutulari(kalip) {
+  const kutu = el('div', 'i-kalip');
+  const kelimeler = kalip.split(' ');
+  kutu.setAttribute('role', 'img');
+  kutu.setAttribute('aria-label', `${kelimeler.map((k) => k.length).join(' ve ')} harfli`);
+  kutu.append(...kelimeler.map((k) => {
+    const s = el('span');
+    s.append(...[...k].map((h) => el('i', '', h === '_' ? '' : h)));
+    return s;
+  }));
+  return kutu;
+}
+
 // Tombala kartlarının adı ve resmi (kart 1, 2, …)
 const KART_KIMLIGI = [
   ['🎄', 'Çam'], ['⛄', 'Kardan Adam'], ['🎁', 'Hediye'], ['🔔', 'Çan'], ['⭐', 'Yıldız'], ['🦌', 'Geyik'],
